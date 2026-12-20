@@ -1,20 +1,21 @@
-"""
-Django settings for sppfawards project.
-
-"""
-
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
 import os
 from datetime import datetime, timedelta
 
 BASE_DIR = os.path.dirname(os.path.dirname(__file__))
 
-SECRET_KEY = os.environ.get('SECRET_KEY', 'insecure_default_key')
+SECRET_KEY= "I'll stop wearing black when they make a darker color. Celestial!"
 
-DEBUG = True
+DEBUG = False
 
-TEMPLATE_DEBUG = True
+TEMPLATE_DEBUG = False
 
+ALLOWED_HOSTS = ['*']
+#ALLOWED_HOSTS="companion.thousandroads.net"
+
+CSRF_COOKIE_SECURE=True
+
+SESSION_COOKIE_SECURE=True
 
 # Application definition
 
@@ -26,8 +27,8 @@ INSTALLED_APPS = (
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django.contrib.humanize',
-    # 'awards',
     'forum',
+    'awards',
     'reviewblitz'
 )
 
@@ -57,8 +58,7 @@ TEMPLATES = [
                 'forum.context_processors.forum_identity',
                 'forum.context_processors.enabled_apps',
                 'forum.context_processors.verification_method',
-                'reviewblitz.context_processors.current_blitz',
-                # 'awards.views.awards_context',
+                'reviewblitz.context_processors.current_blitz'
             ],
         },
     },
@@ -74,25 +74,24 @@ LOGIN_REDIRECT_URL = 'home'
 
 LOGIN_URL = 'login'
 
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
-
-FORUM_NAME = os.environ.get('FORUM_NAME')
-FORUM_URL = os.environ.get('FORUM_URL')
-fic_forums = os.environ.get('VALID_FIC_FORUMS')
-VALID_FIC_FORUMS = fic_forums.split(', ') if fic_forums else ()
+FORUM_NAME = "Thousand Roads"
+FORUM_URL = "forums.thousandroads.net/"
+VALID_FIC_FORUMS=('/forums/fanfiction.4/',)
 
 ENABLED_APPS = ['reviewblitz']
+
+FORUM_API_KEY = "JDFAaIGQrQ5nkMvnO0i6vJK4fElJlIIf"
 
 
 # Forum awards settings
 
 MIN_YEAR = 2008
 
-MAX_YEAR = int(os.environ.get('MAX_YEAR', datetime.utcnow().year))
+MAX_YEAR = int(os.environ.get('MAX_YEAR', datetime.utcnow().year - 1))
 
 SYSTEM_START_YEAR = 2014
 
-YEAR = int(os.environ.get('YEAR', (datetime.utcnow() - timedelta(days=180)).year))
+YEAR = int(os.environ.get('YEAR', MAX_YEAR))
 
 def parse_environ_date(key):
     environ_date = os.environ.get(key, None)
@@ -143,9 +142,6 @@ if dbconfig:
 # Honor the 'X-Forwarded-Proto' header for request.is_secure()
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
-# Allow all host headers
-ALLOWED_HOSTS = ['*']
-
 # Static asset configuration
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_ROOT = 'staticfiles'
@@ -159,6 +155,38 @@ environ_debug = os.environ.get('DJANGO_DEBUG')
 if environ_debug is not None:
     DEBUG = bool(int(environ_debug))
     TEMPLATE_DEBUG = DEBUG
+
+# More security settings, I guess
+
+SECURE_CONTENT_TYPE_NOSNIFF = True
+
+SECURE_BROWSER_XSS_FILTER = True
+
+SECURE_SSL_REDIRECT = True
+
+X_FRAME_OPTIONS = 'DENY'
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'file': {
+            'level': 'DEBUG',
+            'class': 'logging.FileHandler',
+            'filename': '/home/arceus/thousandroads-companion/debug.log',
+        },
+    },
+    'loggers': {
+        'django': {
+            'handlers': ['file'],
+            'level': 'DEBUG',
+            'propagate': True,
+        },
+    },
+}
+
+# Upgrading to Django 3.2 makes this required
+DEFAULT_AUTO_FIELD='django.db.models.BigAutoField'
 
 # Import local settings overrides if they exist
 try:
