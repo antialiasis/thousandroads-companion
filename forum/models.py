@@ -690,8 +690,7 @@ class Post(object):
     @property
     def posted_date(self):
         date_elem = self._soup.find(class_="message-attribution-main").time
-
-        return datetime.fromtimestamp(int(date_elem['data-time']), timezone.utc)
+        return datetime.fromtimestamp(int(date_elem['data-timestamp']), timezone.utc)
 
     @property
     def body_text(self):
