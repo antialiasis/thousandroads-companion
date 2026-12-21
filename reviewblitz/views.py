@@ -9,7 +9,8 @@ from django.views.generic import ListView, FormView, TemplateView, DetailView
 from django.contrib import messages
 from django.core.exceptions import ObjectDoesNotExist
 
-from forum.models import MemberPage, get_soup
+from forum.api import get_user_threads_in_forum
+from forum.models import MemberPage, get_soup, get_fic_forum_ids
 from forum.views import LoginRequiredMixin, VerificationRequiredMixin, ForumObjectLookupView
 from forum.utils import forum_url_from_path
 from reviewblitz.models import BlitzReview, ReviewBlitz, ReviewChapterLink, BlitzUser
@@ -282,30 +283,16 @@ class HasReviewedView(FormView):
         reviewer = form.cleaned_data['reviewer'].object
         reviewee = form.cleaned_data['reviewee'].object
 
-        # First, scrape the search results for the author's threads.
-        soup = get_soup("https://{}search/member?user_id={}&content=thread".format(settings.FORUM_URL, reviewee.user_id))
-
         results = []
 
         threads = []
 
-        def process_results(result_threads):
-            for result in result_threads:
-                if result.find('div', class_="contentRow-minor").ul.find_all('li')[-1].a['href'] in settings.VALID_FIC_FORUMS:
-                    threads.append({'link': forum_url_from_path(result.a['href']), 'title': result.a.contents[-1]})
-
-        process_results(soup.find_all('div', class_="contentRow-main"))
-
-        pagination = soup.find('nav', class_="pageNavWrapper")
-        if pagination:
-            while nextLink := pagination.find('a', class_="pageNav-jump--next"):
-                soup = get_soup(forum_url_from_path(nextLink['href']))
-
-                pagination = soup.find('nav', class_="pageNavWrapper")
-                process_results(soup.find_all('div', class_="contentRow-main"))
+        # First, get the author's fic threads through the API.
+        for forum_id in get_fic_forum_ids():
+            threads.extend(get_user_threads_in_forum(reviewee.user_id, forum_id))
 
         for thread in threads:
-            soup = get_soup("{}who-replied/?xfFilter[text]={}".format(thread['link'], urllib.parse.quote_plus(reviewer.username)))
+            soup = get_soup("{}who-replied/?xfFilter[text]={}".format(thread['view_url'], urllib.parse.quote_plus(reviewer.username)))
 
             user_list = soup.find('div', class_="userList")
             if user_list:

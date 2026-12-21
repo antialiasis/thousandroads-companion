@@ -14,6 +14,9 @@ from forum.api import get_user_info
 from bs4 import BeautifulSoup
 
 
+FIC_FORUM_REGEX = re.compile(r'forums\/[\w+-]+\.(\d+)\/?$')
+
+
 def get_tz_string(offset):
     return '{:0=+3d}00'.format(offset)
 
@@ -22,6 +25,15 @@ def pretty_join(items, word='and'):
     new_list = items[:-2]
     new_list.append((" %s " % word).join(items[-2:]))
     return u', '.join(new_list)
+
+
+def get_fic_forum_ids():
+    forum_ids = []
+    for fic_forum in settings.VALID_FIC_FORUMS:
+        match = FIC_FORUM_REGEX.search(fic_forum)
+        if match:
+            forum_ids.append(match.group(1))
+    return forum_ids
 
 
 def get_soup(url):

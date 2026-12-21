@@ -40,37 +40,60 @@ def get_user_info(user_id):
         return (user_data['user']['username'], user_data['user']['custom_fields'].get('verificationcode', ''))
 
 
-def get_user_threads(user_id, page=1):
-    return make_api_request('GET', 'threads', params={'starter_id': user_id, 'page': page})
+class PaginatedAPIList:
+    def __init__(self, endpoint, items_name, base_params=None):
+        self.endpoint = endpoint
+        self.items_name = items_name
+        self.base_params = base_params or {}
+
+    def __iter__(self):
+        return PaginatedAPIIterator(self.endpoint, self.items_name, self.base_params)
 
 
-class ThreadAPIIterator:
+def get_user_threads(user_id):
+    return PaginatedAPIList('threads', 'threads', {'starter_id': user_id})
+
+
+def get_user_threads_in_forum(user_id, forum_id):
+    return PaginatedAPIList('forums/%s/threads' % forum_id, 'threads', {'starter_id': user_id})
+
+
+class PaginatedAPIIterator(object):
     page = None
     page_posts = None
     index = None
 
-    def __init__(self, thread_id):
-        self.thread_id = thread_id
+    def __init__(self, endpoint, items_name, base_params=None):
+        self.endpoint = endpoint
+        self.items_name = items_name
         self.page = 0
-        self.response = {'posts': [], 'pagination': {'last_page': 1}}
+        self.response = {items_name: [], 'pagination': {'last_page': 1}}
         self.index = 0
+        self.base_params = base_params or {}
 
     def __next__(self):
-        if self.index >= len(self.response['posts']):
+        if self.index >= len(self.response[self.items_name]):
+            print(self.index, self.response)
             if self.page >= self.response['pagination']['last_page']:
                 raise StopIteration
 
             self.page += 1
             try:
-                self.response = make_api_request('GET', 'threads/%s/posts' % self.thread_id, params={'page': self.page})
-            except Exception:
+                self.response = make_api_request('GET', self.endpoint, params=dict(**self.base_params, page=self.page))
+            except Exception as e:
+                print(e)
                 raise StopIteration
-            if not self.response.get('posts'):
+            if not self.response.get(self.items_name):
                 raise StopIteration
             self.index = 0
-        post = self.response['posts'][self.index]
+        post = self.response[self.items_name][self.index]
         self.index += 1
         return post
+
+
+class ThreadAPIIterator(PaginatedAPIIterator):
+    def __init__(self, thread_id):
+        return super().__init__(self, 'threads/%s/posts' % thread_id, 'posts')
 
 
 class ThreadPosts:
