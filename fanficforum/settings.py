@@ -155,6 +155,9 @@ STATICFILES_DIRS = (
     os.path.join(BASE_DIR, 'static'),
 )
 
+# Upgrading to Django 3.2 makes this required
+DEFAULT_AUTO_FIELD='django.db.models.BigAutoField'
+
 environ_debug = os.environ.get('DJANGO_DEBUG')
 if environ_debug is not None:
     DEBUG = bool(int(environ_debug))
