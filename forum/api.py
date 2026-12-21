@@ -82,7 +82,7 @@ class PaginatedAPIIterator(object):
                 self.response = make_api_request('GET', self.endpoint, params=dict(**self.base_params, page=self.page))
             except Exception as e:
                 print(e)
-                raise StopIteration
+                raise e  # raise StopIteration
             if not self.response.get(self.items_name):
                 raise StopIteration
             self.index = 0
